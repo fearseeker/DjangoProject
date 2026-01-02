@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="content-wrapper">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1>Редактировать: Контакты</h1>
+        </div>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item"><a href="{% url 'page_list' %}">Страницы</a></li>
+            <li class="breadcrumb-item active">Контакты</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-12 col-lg-10">
+
+          <div class="card card-primary">
+            <div class="card-header">
+              <h3 class="card-title">Кинотеатры</h3>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" novalidate>
+              <div class="card-body">
+                {% csrf_token %}
+
+                {{ contact_formset.management_form }}
+                {{ contact_formset.non_form_errors }}
+
+                <div id="contactBlocksContainer">
+                  {% for cform in contact_formset %}
+                    <div class="contact-block card mb-3">
+                      <div class="card-body">
+                        {{ cform.id }}
+
+                        <div class="row">
+                          <div class="col-md-6 mb-3">
+                            <label class="form-label">Название кинотеатра:</label>
+                            {{ cform.cinema_name }}
+                            {{ cform.cinema_name.errors }}
+                          </div>
+                          <div class="col-md-6 mb-3">
+                            <label class="form-label">Адрес:</label>
+                            {{ cform.address }}
+                            {{ cform.address.errors }}
+                          </div>
+                        </div>
+
+                        <div class="row">
+                          <div class="col-md-6 mb-3">
+                            <label class="form-label">Координаты (geo):</label>
+                            {{ cform.geo }}
+                            <small class="form-text text-muted">
+                              Формат: широта,долгота (например: 46.4825,30.7233)
+                            </small>
+                            {{ cform.geo.errors }}
+                          </div>
+                          <div class="col-md-6 mb-3">
+                            <label class="form-label">Изображение:</label>
+                            {{ cform.image }}
+                            {{ cform.image.errors }}
+
+                            {% if cform.instance.image %}
+                              <div class="mt-2">
+                                <img src="{{ cform.instance.image.url }}"
+                                     class="img-thumbnail"
+                                     style="max-width: 220px; max-height: 150px; object-fit: cover;"
+                                     alt="Изображение кинотеатра">
+                              </div>
+                            {% endif %}
+                          </div>
+                        </div>
+
+                        <div class="row align-items-center">
+                          <div class="col-md-6 mb-2">
+                            <div class="form-check">
+                              {{ cform.is_active }}
+                              <label class="form-check-label" for="{{ cform.is_active.id_for_label }}">
+                                Активен
+                              </label>
+                            </div>
+                            {{ cform.is_active.errors }}
+                          </div>
+
+                          {# Всегда рендерим скрытый input DELETE, но кнопку удаления показываем ТОЛЬКО для не‑первой формы #}
+                          {{ cform.DELETE }} {# скрытый чекбокс DELETE (CSS его спрячёт) #}
+
+                          <div class="col-md-6 mb-2 text-right text-end">
+                            {% if not forloop.first %}
+                              <button type="button"
+                                      class="btn btn-outline-danger btn-sm js-delete-cinema"
+                                      data-delete-input-id="{{ cform.DELETE.id_for_label }}">
+                                🗑 Удалить этот кинотеатр
+                              </button>
+                            {% else %}
+                              {# Первый блок — не показываем кнопку удаления #}
+                              <span class="text-muted small">Этот блок нельзя удалить</span>
+                            {% endif %}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+
+                <button type="button" class="btn btn-primary btn-sm" id="addCinemaBtn">
+                  ➕ Добавить кинотеатр
+                </button>
+              </div>
+
+              <div class="card-header mt-4">
+                <h3 class="card-title">SEO блок</h3>
+              </div>
+              <div class="card-body">
+                {{ seo_form.non_field_errors }}
+
+                <div class="form-group">
+                  <label for="{{ seo_form.url.id_for_label }}">URL:</label>
+                  {{ seo_form.url }}
+                  {{ seo_form.url.errors }}
+                </div>
+
+                <div class="form-group">
+                  <label for="{{ seo_form.title.id_for_label }}">Title:</label>
+                  {{ seo_form.title }}
+                  {{ seo_form.title.errors }}
+                </div>
+
+                <div class="form-group">
+                  <label for="{{ seo_form.keywords.id_for_label }}">Keywords:</label>
+                  {{ seo_form.keywords }}
+                  {{ seo_form.keywords.errors }}
+                </div>
+
+                <div class="form-group">
+                  <label for="{{ seo_form.description.id_for_label }}">Description:</label>
+                  {{ seo_form.description }}
+                  {{ seo_form.description.errors }}
+                </div>
+              </div>
+
+              <div class="card-footer">
+                <button type="submit" class="btn btn-success">Сохранить</button>
+                <a href="{% url 'page_list' %}" class="btn btn-secondary">Отмена</a>
+              </div>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  /* скрываем реальный чекбокс DELETE визуально (он остаётся в DOM для formset) */
+  .contact-block input[type="checkbox"][name$="-DELETE"] {
+    display: none;
+  }
+
+  .contact-block .form-label {
+    font-weight: 500;
+  }
+
+  /* визуальное скрытие помеченных на удаление форм */
+  .contact-block.to-delete {
+    opacity: 0.5;
+    transition: opacity 0.25s ease;
+  }
+</style>
+
+<script>
+(function() {
+  const container = document.getElementById('contactBlocksContainer');
+  const addBtn = document.getElementById('addCinemaBtn');
+  if (!container || !addBtn) return;
+
+  const prefix = 'cinema';
+  const totalFormsInput = document.getElementById('id_' + prefix + '-TOTAL_FORMS');
+  if (!totalFormsInput) {
+    console.error('Не найден input TOTAL_FORMS для prefix', prefix);
+    return;
+  }
+
+  // Используем ПОСЛЕДНЮЮ форму как шаблон (чтобы у шаблона был "удалить" если он есть)
+  function getTemplateBlock() {
+    const blocks = container.querySelectorAll('.contact-block');
+    if (!blocks || blocks.length === 0) return null;
+    return blocks[blocks.length - 1];
+  }
+
+  const templateBlock = getTemplateBlock();
+  if (!templateBlock) {
+    console.error('Не найден ни один .contact-block для шаблона');
+    return;
+  }
+
+  // подготовка HTML шаблона с __prefix__
+  const anyInput = templateBlock.querySelector('input, textarea');
+  if (!anyInput || !anyInput.name) {
+    console.error('Не удалось определить имя поля в шаблоне');
+    return;
+  }
+  const indexMatch = anyInput.name.match(new RegExp('^' + prefix + '-(\\d+)-'));
+  if (!indexMatch) {
+    console.error('Не удалось вытащить индекс из имени поля:', anyInput.name);
+    return;
+  }
+  const templateIndex = indexMatch[1];
+  const indexRegexp = new RegExp(prefix + '-' + templateIndex, 'g');
+  const emptyTemplateHtml = templateBlock.outerHTML.replace(indexRegexp, prefix + '-__prefix__');
+
+  function addNewCinemaBlock() {
+    let formIndex = parseInt(totalFormsInput.value, 10);
+
+    const newHtml = emptyTemplateHtml.replace(/__prefix__/g, formIndex);
+
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = newHtml;
+    const newBlock = tempDiv.firstElementChild;
+
+    // очистка полей
+    newBlock.querySelectorAll('input, textarea').forEach((el) => {
+      if (el.type === 'checkbox' || el.type === 'radio') {
+        el.checked = false;
+      } else if (el.type === 'file') {
+        el.value = '';
+      } else {
+        el.value = '';
+      }
+      // сбрасываем id скрытого объекта, если есть
+      if (el.name && el.name.endsWith('-id')) {
+        el.value = '';
+      }
+    });
+
+    // убираем превью изображения
+    newBlock.querySelectorAll('img').forEach((img) => img.remove());
+
+    container.appendChild(newBlock);
+    totalFormsInput.value = formIndex + 1;
+  }
+
+  addBtn.addEventListener('click', addNewCinemaBlock);
+
+  // делегирование: кнопки удаления
+  container.addEventListener('click', function(e) {
+    if (!e.target.classList.contains('js-delete-cinema')) return;
+
+    const deleteInputId = e.target.dataset.deleteInputId;
+    const checkbox = document.getElementById(deleteInputId);
+
+    // если нет чекбокса — ничего не делаем
+    if (!checkbox) return;
+
+    // находим блок и помечаем визуально
+    const block = e.target.closest('.contact-block');
+    if (block) {
+      block.classList.add('to-delete');
+    }
+
+    // отмечаем чекбокс на удаление (форма отправит это)
+    checkbox.checked = true;
+  });
+})();
+</script>
+{% endblock %}

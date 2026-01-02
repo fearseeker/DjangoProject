@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="row">
+    <div class="col-12 col-lg-9">
+      <h1 class="mb-4">{{ title|default:"Редактирование зала" }}</h1>
+
+      <form method="post" enctype="multipart/form-data" id="hallForm" novalidate>
+        {% csrf_token %}
+        {{ hall_form.non_field_errors }}
+        {{ gallery_formset.non_form_errors }}
+        {% if seo_form %}{{ seo_form.non_field_errors }}{% endif %}
+
+        <!-- Номер зала -->
+        <div class="mb-3 form-row">
+          <label class="form-label">{{ hall_form.name.label }}</label>
+          <div class="form-control-wrap">
+            {{ hall_form.name }}
+            {{ hall_form.name.errors }}
+          </div>
+        </div>
+
+        <!-- Описание зала -->
+        <div class="mb-3 form-row">
+          <label class="form-label">{{ hall_form.description.label }}</label>
+          <div class="form-control-wrap">
+            {{ hall_form.description }}
+            {{ hall_form.description.errors }}
+          </div>
+        </div>
+
+        <!-- Схема зала (логотип в макете) -->
+        <h5 class="mt-4">Схема зала</h5>
+        <div class="small text-muted mb-2">&nbsp;</div>
+
+        <div id="layoutTile"
+             class="gallery-item position-relative mb-3"
+             {% if hall_form.instance and hall_form.instance.hall_layout %}
+               style="background-image: url('{{ hall_form.instance.hall_layout.url }}');"
+             {% endif %}>
+          <div class="gallery-overlay">
+            <span class="placeholder"
+                  {% if hall_form.instance and hall_form.instance.hall_layout %}style="display:none;"{% endif %}>📷</span>
+          </div>
+
+          <div class="input-wrap">
+            {{ hall_form.hall_layout }}
+            {{ hall_form.hall_layout.errors }}
+          </div>
+
+          {% if hall_form.instance and hall_form.instance.hall_layout %}
+            <button type="button" class="btn btn-sm btn-light delete-btn" id="layoutDeleteBtn" title="Очистить">×</button>
+          {% endif %}
+        </div>
+
+        <!-- Верхний баннер -->
+        <h5 class="mt-4">Верхний баннер</h5>
+        <div class="small text-muted mb-2">Рекомендуемый размер: 1000x190</div>
+
+        <div id="mainImageTile"
+             class="gallery-item main-image-tile position-relative mb-3"
+             {% if hall_form.instance and hall_form.instance.previu_banner %}
+               style="background-image: url('{{ hall_form.instance.previu_banner.url }}');"
+             {% endif %}>
+          <div class="gallery-overlay">
+            <span class="placeholder"
+                  {% if hall_form.instance and hall_form.instance.previu_banner %}style="display:none;"{% endif %}>📷</span>
+          </div>
+
+          <div class="input-wrap">
+            {{ hall_form.previu_banner }}
+            {{ hall_form.previu_banner.errors }}
+          </div>
+
+          {% if hall_form.instance and hall_form.instance.previu_banner %}
+            <button type="button" class="btn btn-sm btn-light delete-btn" id="mainImageDeleteBtn" title="Очистить">×</button>
+          {% endif %}
+        </div>
+
+        <!-- Галерея картинок -->
+        <h5 class="mt-4">Галерея картинок</h5>
+        <div class="small text-muted mb-2">Размер: 1000x190</div>
+
+        {{ gallery_formset.management_form }}
+
+        <div id="galleryContainer" class="d-flex flex-row flex-wrap gap-3 align-items-start mb-3">
+          {% for f in gallery_formset.forms %}
+            <div class="gallery-item position-relative"
+                 data-form-index="{{ forloop.counter0 }}"
+                 {% if f.instance and f.instance.image %}
+                   style="background-image: url('{{ f.instance.image.url }}');"
+                 {% endif %}>
+
+              <div class="gallery-overlay">
+                <span class="placeholder"
+                      {% if f.instance and f.instance.image %}style="display:none;"{% endif %}>📷</span>
+              </div>
+
+              <div class="input-wrap">
+                {{ f.image }}
+                {{ f.id }}
+              </div>
+
+              {% if f.DELETE %}
+                <div class="delete-checkbox" style="display:none;">
+                  {{ f.DELETE }}
+                </div>
+              {% endif %}
+
+              <button type="button"
+                      class="btn btn-sm btn-light delete-btn"
+                      onclick="onGalleryDelete(this)"
+                      title="Удалить">×</button>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- empty_form шаблон (содержит __prefix__) -->
+        <div id="emptyFormTemplate" style="display:none;">
+          <div class="gallery-item position-relative" data-form-index="__prefix__">
+            <div class="gallery-overlay"><span class="placeholder">📷</span></div>
+            <div class="input-wrap">
+              {{ gallery_formset.empty_form.image }}
+              {{ gallery_formset.empty_form.id }}
+            </div>
+            <button type="button" class="btn btn-sm btn-light delete-btn" onclick="onGalleryDelete(this)" title="Удалить">×</button>
+          </div>
+        </div>
+
+        <!-- SEO блок (если есть) -->
+        {% if seo_form %}
+        <div class="mt-4">
+          <h5>SEO блок</h5>
+          {{ seo_form.as_p }}
+        </div>
+        {% endif %}
+
+        <div class="mt-3">
+          <button type="submit" class="btn btn-success">Сохранить</button>
+          <a href= "{% url 'cinema_add' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+/* Общие стили для тайлов и формы (адаптированы под макет) */
+
+#galleryContainer {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+/* Тайлы (логотип/схема, баннер, элементы галереи) */
+.gallery-item,
+.main-image-tile {
+  width: 160px;       /* можно подогнать под макет */
+  height: 90px;       /* можно подогнать */
+  border-radius: 4px;
+  overflow: hidden;
+  background: #f6f6f6;
+  border: 2px dashed #e0e0e0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  background-position: center;
+}
+
+/* визуально отмеченные как загруженные */
+.gallery-item.has-image,
+.main-image-tile.has-image {
+  border-style: solid;
+  border-color: #cfcfcf;
+}
+
+/* плейсхолдер */
+.gallery-overlay .placeholder {
+  font-size: 24px;
+  color: #999;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* file input занимает весь тайл, но невидим */
+.gallery-item .input-wrap input[type="file"],
+.main-image-tile .input-wrap input[type="file"],
+#layoutTile .input-wrap input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+/* скрыть текстовые/hidden id поля внутри тайла */
+.gallery-item .input-wrap input[type="hidden"],
+.gallery-item .input-wrap input[type="text"] {
+  display: none;
+}
+
+/* кнопка удаления крестик */
+.delete-btn {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  line-height: 1;
+  text-align: center;
+  padding: 0;
+  display: none;
+  z-index: 5;
+  background: #fff;
+  border: 1px solid #c0c0c0;
+}
+
+/* показать крестик при hover или когда есть изображение */
+.gallery-item.has-image .delete-btn,
+.gallery-item:hover .delete-btn,
+.main-image-tile.has-image .delete-btn,
+.main-image-tile:hover .delete-btn {
+  display: block;
+}
+
+/* скрыть удалённые элементы */
+.gallery-item.removed {
+  display: none !important;
+}
+
+/* небольшие отступы и стили формы */
+.form-row { margin-bottom: 16px; }
+.form-label { font-weight:600; margin-bottom:6px; display:block; }
+.form-control-wrap input.form-control,
+.form-control-wrap textarea.form-control {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #cfcfcf;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.small.text-muted { color:#666; font-size:13px; margin-bottom:8px; }
+</style>
+
+<script>
+(function(){
+  const GALLERY_PREFIX = "{{ gallery_formset.prefix|default:'form' }}";
+
+  /* ===================== Helper: set has-image for existing tiles ===================== */
+  function initExistingTiles(containerSelector) {
+    document.querySelectorAll(containerSelector).forEach(item => {
+      if (item.style.backgroundImage && item.style.backgroundImage !== 'none') {
+        item.classList.add('has-image');
+        const ph = item.querySelector('.placeholder');
+        if (ph) ph.style.display = 'none';
+      }
+    });
+  }
+
+  /* ===================== Layout tile (hall_layout) ===================== */
+  const layoutTile = document.getElementById('layoutTile');
+  if (layoutTile) {
+    const input = layoutTile.querySelector('input[type="file"]');
+    const placeholder = layoutTile.querySelector('.placeholder');
+    const delBtn = document.getElementById('layoutDeleteBtn');
+
+    if (layoutTile.style.backgroundImage && layoutTile.style.backgroundImage !== 'none') {
+      layoutTile.classList.add('has-image');
+    }
+
+    if (input) {
+      input.addEventListener('change', function(){
+        if (!input.files || !input.files.length) return;
+        const file = input.files[0];
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          layoutTile.style.backgroundImage = `url(${ev.target.result})`;
+          layoutTile.classList.add('has-image');
+          if (placeholder) placeholder.style.display = 'none';
+          if (delBtn) delBtn.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (delBtn) {
+      delBtn.addEventListener('click', function(){
+        if (input) { try { input.value = ''; } catch(e) {} }
+        layoutTile.style.backgroundImage = 'none';
+        layoutTile.classList.remove('has-image');
+        if (placeholder) placeholder.style.display = 'block';
+        delBtn.style.display = 'none';
+      });
+    }
+  }
+
+  /* ===================== Main image tile (previu_banner) ===================== */
+  const mainTile = document.getElementById('mainImageTile');
+  if (mainTile) {
+    const input = mainTile.querySelector('input[type="file"]');
+    const placeholder = mainTile.querySelector('.placeholder');
+    const delBtn = document.getElementById('mainImageDeleteBtn');
+
+    if (mainTile.style.backgroundImage && mainTile.style.backgroundImage !== 'none') {
+      mainTile.classList.add('has-image');
+    }
+
+    if (input) {
+      input.addEventListener('change', function(){
+        if (!input.files || !input.files.length) return;
+        const file = input.files[0];
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          mainTile.style.backgroundImage = `url(${ev.target.result})`;
+          mainTile.classList.add('has-image');
+          if (placeholder) placeholder.style.display = 'none';
+          if (delBtn) delBtn.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (delBtn) {
+      delBtn.addEventListener('click', function(){
+        if (input) { try { input.value = ''; } catch(e) {} }
+        mainTile.style.backgroundImage = 'none';
+        mainTile.classList.remove('has-image');
+        if (placeholder) placeholder.style.display = 'block';
+        delBtn.style.display = 'none';
+      });
+    }
+  }
+
+  /* ===================== Gallery handling ===================== */
+  const galleryContainer = document.getElementById('galleryContainer');
+  const totalFormsInput = document.querySelector(`input[name="${GALLERY_PREFIX}-TOTAL_FORMS"]`) ||
+                          document.querySelector('input[name$="-TOTAL_FORMS"]');
+  const emptyTpl = document.getElementById('emptyFormTemplate');
+
+  if (galleryContainer && totalFormsInput) {
+    // пометить существующие
+    initExistingTiles('#galleryContainer .gallery-item');
+
+    // обработчик для превью при выборе файла
+    galleryContainer.addEventListener('change', function(e){
+      const input = e.target;
+      if (!input || input.type !== 'file') return;
+      if (!input.files || input.files.length === 0) return;
+
+      const item = input.closest('.gallery-item');
+      if (!item) return;
+
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = function(ev){
+        item.style.backgroundImage = `url(${ev.target.result})`;
+        item.classList.add('has-image');
+        const ph = item.querySelector('.placeholder');
+        if (ph) ph.style.display = 'none';
+        const delBtn = item.querySelector('.delete-btn');
+        if (delBtn) delBtn.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+
+      // если это последний элемент — добавляем новый пустой
+      const all = Array.from(galleryContainer.querySelectorAll('.gallery-item'));
+      if (all.length && item === all[all.length - 1]) addNewGalleryItem();
+    });
+
+    function addNewGalleryItem(){
+      const idx = parseInt(totalFormsInput.value || '0', 10);
+      let html = '';
+      if (emptyTpl) {
+        html = emptyTpl.innerHTML.replace(/__prefix__/g, idx);
+      } else {
+        // fallback — минимальный input
+        html = `<div class="gallery-item position-relative" data-form-index="${idx}">` +
+               `<div class="gallery-overlay"><span class="placeholder">📷</span></div>` +
+               `<div class="input-wrap"><input type="file" name="${GALLERY_PREFIX}-${idx}-image" id="id_${GALLERY_PREFIX}-${idx}-image" accept="image/*"></div>` +
+               `<button type="button" class="btn btn-sm btn-light delete-btn" onclick="onGalleryDelete(this)" title="Удалить">×</button>` +
+               `</div>`;
+      }
+
+      // вставляем элемент (если emptyTpl содержит .gallery-item, вставим её, иначе создадим контейнер)
+      const temp = document.createElement('div');
+      temp.innerHTML = html.trim();
+      const newNode = temp.firstElementChild;
+      if (newNode) {
+        galleryContainer.appendChild(newNode);
+      } else {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'gallery-item';
+        wrapper.setAttribute('data-form-index', idx);
+        wrapper.innerHTML = html;
+        galleryContainer.appendChild(wrapper);
+      }
+
+      totalFormsInput.value = idx + 1;
+    }
+
+    // expose add function (optional)
+    window.addNewGalleryItem = addNewGalleryItem;
+  }
+
+  // удаление: пометить DELETE checkbox или скрыть файл
+  window.onGalleryDelete = function(btn){
+    const item = btn.closest('.gallery-item');
+    if (!item) return;
+
+    const deleteCheckbox = item.querySelector('input[type="checkbox"][name$="-DELETE"]');
+    if (deleteCheckbox) {
+      deleteCheckbox.checked = true;
+      item.classList.add('removed');
+      return;
+    }
+
+    const fileInput = item.querySelector('input[type="file"]');
+    if (fileInput) {
+      try { fileInput.value = ''; } catch(e) {}
+      fileInput.disabled = true;
+    }
+    item.classList.add('removed');
+  };
+
+  // Инициализация готова
+})();
+</script>
+{% endblock %}

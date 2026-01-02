@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  {% include 'parts/head.html' %}
+
+  <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+    <div class="app-wrapper">
+
+      {% include 'parts/header.html' %}
+      {% include 'parts/sidebar.html' %}
+
+      <main class="app-main">
+          <div class="app-content p-3">
+        {% block content %}{% endblock %}
+          </div>
+      </main>
+
+      {% include 'parts/footer.html' %}
+
+    </div>
+
+    {% include 'parts/scripts.html' %}
+  </body>
+</html>

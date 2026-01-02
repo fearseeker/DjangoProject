@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-9">
+
+      <h1 class="mt-4 mb-4">{% if edit_mode %}Редактировать новость{% else %}Добавление новости{% endif %}</h1>
+
+      <form method="post" enctype="multipart/form-data" id="newsForm" novalidate>
+        {% csrf_token %}
+
+        {{ news_form.non_field_errors }}
+        {{ seo_form.non_field_errors }}
+        {{ formset.non_form_errors }}
+
+        {{ formset.management_form }}
+
+        {# --- Основные поля news_form (рендерим поле за полем, с лейблом слева) --- #}
+        <div class="card mb-3">
+          <div class="card-body">
+            {% for field in news_form.visible_fields %}
+              <div class="row mb-3 align-items-start">
+                <div class="col-md-3 fw-bold">
+                  {{ field.label_tag }}
+                  {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                </div>
+                <div class="col-md-9">
+                  {{ field.errors }}
+                  {{ field }}
+                  {% if field.help_text %}
+                    <div class="form-text text-muted">{{ field.help_text }}</div>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        {# --- Главная картинка (если есть поле main_image в форме) --- #}
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="row mb-3">
+              <div class="col-md-3 fw-bold">Главная картинка</div>
+              <div class="col-md-9">
+                <div id="mainPreviewWrap" class="mb-2">
+                  {% if news and news.main_image %}
+                    <img id="mainPreview" src="{{ news.main_image.url }}" alt="main" style="width:260px;height:150px;object-fit:cover;border:1px solid #ddd;">
+                  {% else %}
+                    <div id="mainPreview" style="width:260px;height:150px;display:flex;align-items:center;justify-content:center;border:1px solid #ddd;color:#777">Нет изображения</div>
+                  {% endif %}
+                </div>
+
+                {% if news_form.main_image %}
+                  {{ news_form.main_image }}
+                {% else %}
+                  <input type="file" id="main_image_input" name="main_image" accept="image/*" class="form-control">
+                {% endif %}
+                <button type="button" id="removeMainBtn" class="btn btn-outline-secondary btn-sm mt-2">Удалить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# --- Галерея картинок (formset) --- #}
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="row mb-2">
+              <div class="col-md-3 fw-bold">Галерея картинок
+                <div class="small text-muted">Размер: 1000x190</div>
+              </div>
+              <div class="col-md-9">
+                <div id="galleryContainer" class="d-flex flex-wrap gap-3">
+                  {% for form in formset %}
+                    <div class="gallery-item position-relative" data-form-index="{{ forloop.counter0 }}" style="width:160px;height:110px;border:2px dashed #ddd;display:flex;align-items:center;justify-content:center;background:#f8f9fa;">
+                      {% if form.instance and form.instance.image %}
+                        <style>
+                          .gallery-item[data-form-index="{{ forloop.counter0 }}"]{
+                            background-image: url("{{ form.instance.image.url }}");
+                            background-size: cover;
+                            background-position: center;
+                            border-style: solid;
+                            border-color: #ccc;
+                          }
+                        </style>
+                      {% endif %}
+
+                      <span class="placeholder" style="font-size:28px;color:#999;">
+                        {% if form.instance and form.instance.image %}{% else %}📷{% endif %}
+                      </span>
+
+                      <div style="position:absolute;inset:0;">
+                        {{ form.image }}
+                      </div>
+
+                      {% if form.DELETE %}
+                        <div style="display:none;">{{ form.DELETE }}</div>
+                      {% endif %}
+
+                      <button type="button" class="btn btn-sm btn-light position-absolute" style="top:-10px;right:-10px;display:none;" onclick="onGalleryDelete(this)">×</button>
+                    </div>
+                  {% endfor %}
+                </div>
+
+                {# шаблон пустой формы для клонирования #}
+                <div id="emptyFormTemplate" style="display:none;">
+                  {{ formset.empty_form.image }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# --- SEO блок --- #}
+        <div class="card mb-4">
+          <div class="card-body">
+            <h5 class="mb-3">SEO блок</h5>
+            <div class="row">
+              <div class="col-12">
+                {% for field in seo_form.visible_fields %}
+                  <div class="mb-3">
+                    {{ field.label_tag }}<br>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
+                    {{ field.errors }}
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <button type="submit" class="btn btn-success">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# --- JS: динамическое добавление форм и превью --- #}
+<script>
+(function(){
+  const galleryContainer = document.getElementById('galleryContainer');
+  const totalFormsInput = document.querySelector('input[name$="-TOTAL_FORMS"]');
+  const emptyTpl = document.getElementById('emptyFormTemplate');
+
+  if (!galleryContainer || !totalFormsInput) return;
+
+  function getTotal(){ return parseInt(totalFormsInput.value || '0', 10); }
+  function setTotal(v){ totalFormsInput.value = v; }
+
+  // Делегированный обработчик: при выборе файла показываем превью
+  galleryContainer.addEventListener('change', function(e){
+    if (!e.target) return;
+    if (e.target.type === 'file' && e.target.files && e.target.files.length > 0) {
+      const item = e.target.closest('.gallery-item');
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = function(ev){
+        item.style.backgroundImage = `url(${ev.target.result})`;
+        item.style.backgroundSize = 'cover';
+        item.style.backgroundPosition = 'center';
+        // показать кнопку удаления
+        const btn = item.querySelector('button'); if (btn) btn.style.display = 'block';
+        const ph = item.querySelector('.placeholder'); if (ph) ph.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+
+      // если это последний элемент — добавим новый пустой
+      const all = galleryContainer.querySelectorAll('.gallery-item');
+      if (all.length && item === all[all.length - 1]) addNewGalleryItem();
+    }
+  });
+
+  function addNewGalleryItem(){
+    const idx = getTotal();
+    let inputHtml = '';
+    if (emptyTpl) inputHtml = emptyTpl.innerHTML.replace(/__prefix__/g, idx);
+    else inputHtml = `<input type="file" name="form-${idx}-image" accept="image/*" id="id_form-${idx}-image">`;
+    const div = document.createElement('div');
+    div.className = 'gallery-item position-relative';
+    div.setAttribute('data-form-index', idx);
+    div.style.width = '160px';
+    div.style.height = '110px';
+    div.style.border = '2px dashed #ddd';
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.justifyContent = 'center';
+    div.style.background = '#f8f9fa';
+    div.innerHTML = `<span class="placeholder" style="font-size:28px;color:#999">📷</span><div style="position:absolute;inset:0;">${inputHtml}</div><button type="button" class="btn btn-sm btn-light position-absolute" style="top:-10px;right:-10px;display:none;" onclick="onGalleryDelete(this)">×</button>`;
+    galleryContainer.appendChild(div);
+    setTotal(idx + 1);
+  }
+
+  window.onGalleryDelete = function(btn){
+    const item = btn.closest('.gallery-item');
+    if (!item) return;
+    const deleteCheckbox = item.querySelector('input[type="checkbox"][name$="-DELETE"]');
+    if (deleteCheckbox) {
+      deleteCheckbox.checked = true;
+      item.style.display = 'none';
+      return;
+    }
+    const input = item.querySelector('input[type="file"]');
+    if (input) input.value = '';
+    item.style.backgroundImage = '';
+    const ph = item.querySelector('.placeholder'); if (ph) ph.style.display = '';
+    btn.style.display = 'none';
+  };
+
+  // main image preview
+  const mainInput = document.querySelector('#id_main_image, #main_image_input, input[name="main_image"]');
+  const mainPreviewWrap = document.getElementById('mainPreviewWrap');
+  const removeMainBtn = document.getElementById('removeMainBtn');
+
+  if (mainInput) {
+    mainInput.addEventListener('change', function(){
+      const f = mainInput.files && mainInput.files[0];
+      if (!f) {
+        mainPreviewWrap.innerHTML = '<div id="mainPreview" style="width:260px;height:150px;display:flex;align-items:center;justify-content:center;border:1px solid #ddd;color:#777">Нет изображения</div>';
+        return;
+      }
+      const r = new FileReader();
+      r.onload = function(e){
+        mainPreviewWrap.innerHTML = '';
+        const img = document.createElement('img');
+        img.id = 'mainPreview';
+        img.src = e.target.result;
+        img.style.width = '260px';
+        img.style.height = '150px';
+        img.style.objectFit = 'cover';
+        img.style.border = '1px solid #ddd';
+        mainPreviewWrap.appendChild(img);
+      };
+      r.readAsDataURL(f);
+    });
+  }
+  if (removeMainBtn) {
+    removeMainBtn.addEventListener('click', function(){
+      if (mainInput) try{ mainInput.value = ''; }catch(e){}
+      mainPreviewWrap.innerHTML = '<div id="mainPreview" style="width:260px;height:150px;display:flex;align-items:center;justify-content:center;border:1px solid #ddd;color:#777">Нет изображения</div>';
+    });
+  }
+})();
+</script>
+{% endblock %}

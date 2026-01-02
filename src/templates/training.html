@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container my-4">
+
+  {% if messages %}
+    {% for m in messages %}
+      <div class="alert alert-{{ m.tags }}">{{ m }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="card">
+    <div class="card-header">
+      <h5>Добавить фото</h5>
+    </div>
+    <div class="card-body">
+
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label class="form-label">Выберите фото из папки:</label>
+          <input type="file" name="image" class="form-control" accept="image/*" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">URL:</label>
+          <input type="url" name="url" class="form-control" placeholder="https://example.com" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Текст:</label>
+          <input type="text" name="text" class="form-control" placeholder="Описание" required>
+        </div>
+
+        <button type="submit" name="add_photo" class="btn btn-primary">Добавить фото</button>
+      </form>
+
+    </div>
+  </div>
+
+  <div class="row mt-4 g-3">
+    {% for block in blocks %}
+    <div class="col-md-4">
+      <div class="card">
+        <img src="{{ block.image.url }}" class="card-img-top" alt="">
+        <div class="card-body">
+          <p class="mb-1"><strong>URL:</strong> <a href="{{ block.url }}" target="_blank">{{ block.url }}</a></p>
+          <p class="mb-0"><strong>Текст:</strong> {{ block.text }}</p>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <p class="text-muted">Пока нет добавленных фото</p>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Редактирование профиля</h2>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div>
+    {{ form.nickname.label_tag }}<br>
+    {{ form.nickname }}<br>
+    {{ form.nickname.errors }}
+  </div>
+  <div>
+    {{ form.email.label_tag }}<br>
+    {{ form.email }}<br>
+    {{ form.email.errors }}
+  </div>
+  <div>
+    {{ form.first_name.label_tag }}<br>
+    {{ form.first_name }}<br>
+    {{ form.first_name.errors }}
+  </div>
+  <div>
+    {{ form.last_name.label_tag }}<br>
+    {{ form.last_name }}<br>
+    {{ form.last_name.errors }}
+  </div>
+  <div>
+    {{ form.phone.label_tag }}<br>
+    {{ form.phone }}<br>
+    {{ form.phone.errors }}
+  </div>
+  <div>
+    {{ form.gender.label_tag }}<br>
+    {{ form.gender }}<br>
+    {{ form.gender.errors }}
+  </div>
+  <div>
+    {{ form.card_number.label_tag }}<br>
+    {{ form.card_number }}<br>
+    {{ form.card_number.errors }}
+  </div>
+  <div>
+    {{ form.city.label_tag }}<br>
+    {{ form.city }}<br>
+    {{ form.city.errors }}
+  </div>
+  <div>
+    {{ form.password.label_tag }}<br>
+    {{ form.password }}<br>
+    {{ form.password.errors }}
+  </div>
+  <div>
+    {{ form.password_confirm.label_tag }}<br>
+    {{ form.password_confirm }}<br>
+  </div>
+
+  <button type="submit">Сохранить</button>
+</form>
+{% endblock %}

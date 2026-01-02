@@ -1,0 +1,46 @@
+# PyCharm
+.idea/
+*.iml
+*.iws
+out/
+
+# Виртуальное окружение
+venv/
+env/
+.venv/
+
+# Файлы окружения с секретами
+.env
+.env.*
+
+
+# Медиа и статика
+media/
+staticfiles/
+static/.cache/
+
+# IDE и редакторы
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+
+# Отчёты о покрытии тестами
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Папки и файлы сборки
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# Node.js зависимости (если есть)
+static/
+

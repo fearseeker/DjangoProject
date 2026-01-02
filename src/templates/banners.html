@@ -1,0 +1,181 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block title %}Баннеры/Слайдеры{% endblock %}
+
+{% block content %}
+<div class="container-fluid my-3">
+
+  <!-- На главной верх -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <h5 class="mb-0">На главной верх</h5>
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="topSliderEnabled" checked>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="small text-secondary mb-2">Размер: 1000x190</div>
+
+      <div class="row g-3">
+        {% for i in "12345" %}
+        <div class="col-12 col-md-6 col-lg">
+          <div class="card h-100 border rounded position-relative">
+<!--            <button type="button" class="btn-close position-absolute top-0 end-0 m-2" aria-label="Close"></button>-->
+            <div class="card-body">
+              <div class="ratio ratio-16x9 border bg-body-tertiary d-flex align-items-center justify-content-center mb-2 rounded">
+                <i class="bi bi-image fs-1 text-secondary"></i>
+              </div>
+
+              <div class="d-grid mb-3">
+                <button class="btn btn-outline-secondary btn-sm">Добавить</button>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label form-label-sm">URL:</label>
+                <input type="text" class="form-control form-control-sm" placeholder="URL">
+              </div>
+              <div class="mb-2">
+                <label class="form-label form-label-sm">Текст:</label>
+                <input type="text" class="form-control form-control-sm" placeholder="текст">
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+
+        <div class="col-12 col-md-6 col-lg-auto">
+          <div class="d-grid h-100">
+            <button class="btn btn-outline-secondary align-self-start mt-1">
+              Добавить фото
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row align-items-center mt-3">
+        <div class="col-auto">
+          <span class="me-2">Скорость вращения</span>
+        </div>
+        <div class="col-auto">
+          <select class="form-select form-select-sm" style="width:auto;">
+            <option>5с</option>
+            <option>7с</option>
+            <option>10с</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <button class="btn btn-primary btn-sm ms-2">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Сквозной банер на заднем фоне -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <h5 class="mb-0">Сквозной банер на заднем фоне</h5>
+    </div>
+    <div class="card-body">
+      <div class="small text-secondary mb-2">Размер: 2000x3000</div>
+
+      <div class="row g-3">
+        <div class="col-12">
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="bgType" id="bgPhoto" checked>
+            <label class="form-check-label" for="bgPhoto">
+              Фото на фон
+            </label>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="ratio ratio-16x9 border bg-body-tertiary d-flex align-items-center justify-content-center rounded">
+            <i class="bi bi-image fs-1 text-secondary"></i>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-8 d-flex gap-2">
+          <button class="btn btn-outline-secondary ms-3">Добавить</button>
+          <button class="btn btn-outline-danger ms-3">Удалить</button>
+        </div>
+
+        <div class="col-12 mt-2">
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="bgType" id="bgPlain">
+            <label class="form-check-label" for="bgPlain">
+              Просто фон
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- На главной Новости Акции -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <h5 class="mb-0">На главной Новости Акции</h5>
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="newsSliderEnabled" checked>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="small text-secondary mb-2">Размер: 1000x190</div>
+
+      <div class="row g-3">
+        {% for i in "12345" %}
+        <div class="col-12 col-md-6 col-lg">
+          <div class="card h-100 border rounded position-relative">
+<!--            <button type="button" class="btn-close position-absolute top-0 end-0 m-2" aria-label="Close"></button>-->
+            <div class="card-body">
+              <div class="ratio ratio-16x9 border bg-body-tertiary d-flex align-items-center justify-content-center mb-2 rounded">
+                <i class="bi bi-image fs-1 text-secondary"></i>
+              </div>
+
+              <div class="d-grid mb-3">
+                <button class="btn btn-outline-secondary btn-sm">Добавить</button>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label form-label-sm">URL:</label>
+                <input type="text" class="form-control form-control-sm" placeholder="URL">
+              </div>
+              <div class="mb-2">
+                <label class="form-label form-label-sm">Текст:</label>
+                <input type="text" class="form-control form-control-sm" placeholder="текст">
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+
+        <div class="col-12 col-md-6 col-lg-auto">
+          <div class="d-grid h-100">
+            <button class="btn btn-outline-secondary align-self-start mt-1">
+              Добавить фото
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row align-items-center mt-3">
+        <div class="col-auto">
+          <span class="me-2">Скорость вращения</span>
+        </div>
+        <div class="col-auto">
+          <select class="form-select form-select-sm" style="width:auto;">
+            <option>5с</option>
+            <option>7с</option>
+            <option>10с</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <button class="btn btn-primary btn-sm ms-2">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

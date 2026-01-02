@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid py-4">
+  <div class="row">
+    <div class="col-12 col-lg-10 offset-lg-1">
+
+      <h1 class="mb-4">Главная страница</h1>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ home_form.non_field_errors }}
+        {{ seo_form.non_field_errors }}
+
+        {# -------- Телефоны + переключатель -------- #}
+        <div class="row mb-3 align-items-center">
+          <label class="col-sm-2 col-form-label">Телефон</label>
+
+          <div class="col-sm-3">
+            {{ home_form.phone_1 }}
+            {{ home_form.phone_1.errors }}
+          </div>
+
+          <div class="col-sm-3">
+            {{ home_form.phone_2 }}
+            {{ home_form.phone_2.errors }}
+          </div>
+
+          <div class="col-sm-4 d-flex align-items-center">
+            <div class="form-check form-switch">
+              {{ home_form.is_active }}
+              <label class="form-check-label" for="{{ home_form.is_active.id_for_label }}">
+                Активна
+              </label>
+            </div>
+            {{ home_form.is_active.errors }}
+          </div>
+        </div>
+
+        {# -------- SEO текст (большая textarea) -------- #}
+        <div class="row mb-4">
+          <label class="col-sm-2 col-form-label">SEO текст:</label>
+          <div class="col-sm-10">
+            {{ home_form.seo_text }}
+            {{ home_form.seo_text.errors }}
+          </div>
+        </div>
+
+        {# -------- SEO блок -------- #}
+        <div class="row mb-2">
+          <div class="col-sm-2 fw-semibold">SEO блок:</div>
+        </div>
+
+        <div class="row mb-2">
+          <label class="col-sm-2 col-form-label">URL:</label>
+          <div class="col-sm-10">
+            {{ seo_form.url }}
+            {{ seo_form.url.errors }}
+          </div>
+        </div>
+
+        <div class="row mb-2">
+          <label class="col-sm-2 col-form-label">Title:</label>
+          <div class="col-sm-10">
+            {{ seo_form.title }}
+            {{ seo_form.title.errors }}
+          </div>
+        </div>
+
+        <div class="row mb-2">
+          <label class="col-sm-2 col-form-label">Keywords:</label>
+          <div class="col-sm-10">
+            {{ seo_form.keywords }}
+            {{ seo_form.keywords.errors }}
+          </div>
+        </div>
+
+        <div class="row mb-4">
+          <label class="col-sm-2 col-form-label">Description:</label>
+          <div class="col-sm-10">
+            {{ seo_form.description }}
+            {{ seo_form.description.errors }}
+          </div>
+        </div>
+
+        <div class="text-center">
+          <button type="submit" class="btn btn-primary px-5">Сохранить</button>
+          <a href="{% url 'page_list' %}" class="btn btn-secondary ms-2 px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+  .col-form-label { font-weight: 500; }
+  input[type="text"],
+  textarea {
+    width: 100%;
+    border: 1px solid #ccc;
+    padding: 6px 10px;
+    border-radius: 3px;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+</style>
+{% endblock %}

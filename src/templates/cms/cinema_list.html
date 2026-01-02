@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h2>Список кинотеатров</h2>
+
+  <div class="cinema-list" style="display: flex; gap: 20px; flex-wrap: wrap; align-items: center;">
+    {% for cinema in cinemas %}
+      <div class="cinema-item" style="text-align: center; position: relative; width: 150px;">
+        <button type="button" class="delete-btn" style="position: absolute; top: 0; right: 0; border: none; background: transparent; cursor: pointer;" title="Удалить">
+          &#10006;
+        </button>
+        <img src="{{ cinema.logo.url }}" alt="{{ cinema.name }}" style="width: 100px; height: 100px; object-fit: contain; border: 1px solid #ccc; border-radius: 8px;">
+        <div style="margin-top: 8px; font-weight: bold;">{{ cinema.name }}</div>
+      </div>
+    {% empty %}
+      <p>Кинотеатры отсутствуют.</p>
+    {% endfor %}
+
+    <div class="cinema-item" style="text-align: center; width: 150px;">
+      <a href="{% url 'cinema_add' %}" style="display: inline-block; width: 100px; height: 100px; border: 2px dashed #4CAF50; border-radius: 8px; font-size: 48px; color: #4CAF50; line-height: 100px; text-decoration: none; cursor: pointer;" title="Добавить">
+        +
+      </a>
+      <div style="margin-top: 8px; font-weight: bold; color: #4CAF50;">Добавить</div>
+    </div>
+  </div>
+
+  <div style="margin-top: 20px; font-style: italic; color: #999;">
+    Редактируют только наши программисты
+  </div>
+{% endblock %}
