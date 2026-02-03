@@ -5,7 +5,7 @@
 <div class="container-fluid py-3">
   <div class="row">
     <div class="col-12 col-lg-9">
-      <h1 class="mb-4">{{ title|default:"Редактирование зала" }}</h1>
+      <h1 class="mb-4">{{ title|default:"Создание/Редактирование зала" }}</h1>
 
       <form method="post" enctype="multipart/form-data" id="hallForm" novalidate>
         {% csrf_token %}
@@ -33,7 +33,6 @@
 
         <!-- Схема зала (логотип в макете) -->
         <h5 class="mt-4">Схема зала</h5>
-        <div class="small text-muted mb-2">&nbsp;</div>
 
         <div id="layoutTile"
              class="gallery-item position-relative mb-3"

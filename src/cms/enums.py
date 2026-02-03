@@ -23,3 +23,7 @@ class PageType(models.TextChoices):
     CONTACT_PAGE = 'CP', 'Contact_Page'
     MAIN_PAGE = 'MP', 'Main_Page'
     USER_PAGE = 'UP', 'User_Page'
+
+class BannerModeType(models.TextChoices):
+    IMAGE ='I', 'Image'
+    COLOR ='C', 'Color'

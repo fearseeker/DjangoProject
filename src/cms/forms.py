@@ -1,8 +1,9 @@
 from django import forms
-from django.forms import modelformset_factory
+from django.forms import modelformset_factory, inlineformset_factory
 
-from .models import Promo, Gallery, SEO, Page, ContactPageBlock, HomePage, Hall, Cinema, Movie, Banner, BannerThrough, \
-    BlockBanner
+from .enums import BannerModeType
+from .models import Promo, Gallery, SEO, Page, ContactPageBlock, HomePage, Hall, Cinema, Movie, TopBanner, \
+    BackgroundBanner, StockBanner, BannerSlide
 
 
 class SEOForm(forms.ModelForm):
@@ -166,6 +167,11 @@ HallPageFormSet = modelformset_factory(
     }
 )
 
+HallInlineFormSet = inlineformset_factory(
+    Cinema, Hall, form=HallPage, extra=1, can_delete=True,
+    min_num=0, validate_min=False
+)
+
 
 class CinemaPage(forms.ModelForm):
     class Meta:
@@ -226,42 +232,51 @@ MoviePageFormSet = modelformset_factory(
 )
 
 
-class BlockBannerForm(forms.ModelForm):
+class TopBannerForm(forms.ModelForm):
     class Meta:
-        model = BlockBanner
+        model = TopBanner
         fields = ['image', 'url', 'text']
-        widgets = {
-            'image': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
-            'url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'URL'}),
-            'text': forms.Textarea(attrs={'class': 'form-control', 'rows': 1, 'placeholder': 'Текст'}),
-        }
+        widgets = {'text': forms.TextInput(attrs={'placeholder': 'Текст баннера'}),
+                   'url': forms.URLInput(attrs={'class': 'form-control gallery-input'}),
+                   'image': forms.FileInput(attrs={'class': 'form-control gallery-input'}),}
 
-class BannerForm(forms.ModelForm):
+TopBannerFormSet = modelformset_factory(
+    TopBanner,
+    form=TopBannerForm,
+    extra=0,
+    max_num=5,
+    can_delete=True,
+)
+
+class StockBannerForm(forms.ModelForm):
     class Meta:
-        model = Banner
-        fields = ['is_active', 'type_banner', 'rotation']
-        widgets = {
-            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'type_banner': forms.Select(attrs={'class': 'form-select'}),
-            'rotation': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
-        }
+        model = StockBanner
+        fields = ['image', 'url']
+        widgets = {'url': forms.URLInput(attrs={'class': 'form-control gallery-input'}),
+                   'image': forms.FileInput(attrs={'class': 'form-control gallery-input'}),}
 
-class BannerThroughForm(forms.ModelForm):
+StockBannerFormSet = modelformset_factory(
+    StockBanner,
+    form=StockBannerForm,
+    extra=0,
+    max_num=5,
+    can_delete=True,             
+)
+
+
+class BackgroundBannerForm(forms.ModelForm):
+    mode = forms.ChoiceField(
+        choices=BannerModeType.choices,
+        widget=forms.RadioSelect
+    )
+
     class Meta:
-        model = BannerThrough
-        fields = ['image', 'type']
-        widgets = {
-            'image': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
-            'type': forms.RadioSelect(),
-        }
+        model = BackgroundBanner
+        fields = ('image', 'color_hex', 'mode', 'is_active')
 
-BlockBannerFormSet = modelformset_factory(
-    BlockBanner,
-    form=BlockBannerForm,
-    extra=5,
-    can_delete=True)
-
-BannerThroughFormSet = modelformset_factory(BannerThrough,
-    form=BannerThroughForm,
-    extra=5,
-    can_delete=True)
+    def clean_color_hex(self):
+        color = self.cleaned_data.get('color_hex')
+        if color:
+            if not color.startswith('#') or len(color) != 7:
+                raise forms.ValidationError("Цвет должен быть в формате #ffffff")
+        return color

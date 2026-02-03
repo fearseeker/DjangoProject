@@ -14,6 +14,7 @@
         <tr>
             <th>ID</th>
             <th>День рождения</th>
+            <th>Дата создания</th>
             <th>Email</th>
             <th>Телефон</th>
             <th>ФИО</th>
@@ -26,7 +27,8 @@
         {% for user in page_obj %}
         <tr>
             <td>{{ user.id }}</td>
-            <td>{{ user.created_at|date:"d.m.Y" }}</td>
+            <td>{{ user.birth_day|date:"d.m.Y" }}</td>
+            <td>{{ user.date_joined|date:"d.m.Y H:i" }}</td>
             <td>{{ user.email }}</td>
             <td>{{ user.phone }}</td>
             <td>{{ user.first_name }} {{ user.last_name }}</td>

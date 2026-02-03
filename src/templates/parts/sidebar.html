@@ -30,7 +30,7 @@
         </li>
 
         <li class="nav-item">
-          <a href="{% url 'banner_form' %}" class="nav-link {% if request.resolver_match.url_name == 'banners' %}active{% endif %}">
+          <a href="{% url 'banners_page' %}" class="nav-link {% if request.resolver_match.url_name == 'banners' %}active{% endif %}">
             <i class="nav-icon bi bi-image"></i>
             <p>Баннеры</p>
           </a>
@@ -53,12 +53,6 @@
           <a href="{% url 'page_list' %}" class="nav-link">
             <i class="nav-icon bi bi-journal-text"></i>
             <p>Cтраницы</p>
-          </a>
-        </li>
-          <li class="nav-item">
-          <a href="{% url 'hall_form' %}" class="nav-link">
-            <i class="nav-icon bi bi-journal-text"></i>
-            <p>HOL</p>
           </a>
         </li>
           <li class="nav-item">

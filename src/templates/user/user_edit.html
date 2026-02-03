@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1>Редактирование пользователя: {{ user_obj.nickname }}</h1>
+<h1>Редактирование пользователя: {{ user_obj.email }}</h1>
 
-<form method="post" novalidate>
+<form method="post">
   {% csrf_token %}
   {{ form.non_field_errors }}
+
   {% for field in form %}
     <div>
       {{ field.label_tag }}<br>
@@ -13,7 +14,10 @@
       {{ field.errors }}
     </div>
   {% endfor %}
+
   <button type="submit">Сохранить</button>
-  <a href= "{% url 'user_list' %}">Отмена</a>
+  <a href="{% url 'user_list' %}">Отмена</a>
 </form>
+
+<p><strong>Важно:</strong> если поля пароля оставить пустыми — пароль не изменится.</p>
 {% endblock %}

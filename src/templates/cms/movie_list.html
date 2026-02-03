@@ -17,6 +17,7 @@
           {% endif %}
           <div class="card-body">
             <h5 class="card-title">{{ movie.title }}</h5>
+            <a href="{% url 'movie_edit' movie.pk %}" class="btn btn-primary mt-2">Редактировать</a>
           </div>
         </div>
       </div>

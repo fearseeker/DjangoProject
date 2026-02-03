@@ -1,7 +1,7 @@
 from django.utils import timezone
 
 from django.db import models
-from .enums import PromoType, BannerType, BannerThroughImageType, PageType
+from .enums import PromoType, PageType, BannerModeType
 
 
 class Gallery(models.Model):
@@ -32,12 +32,14 @@ class Movie(models.Model):
 
 
 class Hall(models.Model):
+    cinema = models.ForeignKey('cms.Cinema', on_delete=models.CASCADE, related_name='halls', null=True, blank = True)
     name = models.CharField(max_length=120, default='default name')
     description = models.TextField(max_length=120, default='default description')
     hall_layout = models.ImageField(upload_to='hall_layout/')
     previu_banner = models.ImageField(upload_to='previu_banner/')
-    gallery = models.ManyToManyField('cms.Gallery', blank=True, related_name='Hall')
+    gallery = models.ManyToManyField('cms.Gallery', blank=True, related_name='halls')
     seo = models.ForeignKey('cms.SEO', on_delete=models.CASCADE)
+    is_default = models.BooleanField(default=False)
     created_at = models.DateTimeField(default=timezone.now)
     def __str__(self):
         return f'{self.name}'
@@ -50,7 +52,6 @@ class Cinema(models.Model):
     logo = models.ImageField(upload_to='cinema_logo/')
     photo_up_banner = models.ImageField(upload_to='photo_up_banner/')
     gallery = models.ManyToManyField('cms.Gallery', related_name='cinema')
-    hall = models.ForeignKey('cms.Hall', on_delete=models.CASCADE, null=True, blank=True)
     seo = models.ForeignKey('cms.SEO', on_delete=models.CASCADE)
 
 
@@ -58,39 +59,34 @@ class Cinema(models.Model):
         return f'{self.name}'
 
 
-class BlockBanner(models.Model):
-    image = models.ImageField(upload_to='block_banners/')
-    url = models.URLField()
-    text = models.TextField()
+class BannerSlide(models.Model):
+    image = models.ImageField(upload_to='banners/', null=True, blank=True)
+    url = models.URLField(blank=True, null=True)
+    is_active = models.BooleanField(default=False)
 
-    def __str__(self):
-        return f'{self.url}'
+    class Meta:
+        abstract = True
 
-class Banner(models.Model):
-    is_active = models.BooleanField(default=True)
-    type_banner = models.CharField(
-        max_length=2,
-        choices=BannerType.choices,
-        default=BannerType.MAIN_BANNER,
-        blank=True,
-        null=True
-    )
-    rotation = models.IntegerField(default=5)
-    block_b = models.ManyToManyField('cms.BlockBanner', related_name='banner')
+class TopBanner(BannerSlide):
+    rotation_speed = models.IntegerField(default=5)
+    text = models.CharField(max_length=255, blank=True, null=True)
 
-    def __str__(self):
-        return f'{self.is_active} - {self.type_banner}'
+class StockBanner(BannerSlide):
+    rotation_speed = models.IntegerField(default=5)
 
+class BackgroundBanner(models.Model):
+    image = models.ImageField(upload_to='banners/', blank=True, null=True)
+    color_hex = models.CharField(max_length=7, blank=True, null=True, help_text="Например: #ffffff")
+    is_active = models.BooleanField(default=False)
+    mode = models.CharField(max_length=10, choices=BannerModeType.choices, default=BannerModeType.IMAGE)
 
-class BannerThrough(models.Model):
-    image = models.ImageField(upload_to='banner_through')
-    type = models.CharField(
-        max_length=2,
-        choices=BannerThroughImageType.choices,
-        default=BannerThroughImageType.PHOTO,
-        blank=True,
-        null=True
-    )
+    def save(self, *args, **kwargs):
+        if self.mode == BannerModeType.IMAGE:
+            self.background_color = None
+        elif self.mode == BannerModeType.COLOR:
+            self.image = None
+
+        super().save(*args, **kwargs)
 
 
 class Page(models.Model):

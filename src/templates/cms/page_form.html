@@ -9,6 +9,13 @@
 
       <form method="post" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
+        <div class="mb-3 form-check">
+            {{ form.is_active }}
+            <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                Активна
+            </label>
+            {{ form.is_active.errors }}
+        </div>
 
         {{ form.non_field_errors }}
         {{ seo_form.non_field_errors }}

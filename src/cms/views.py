@@ -1,13 +1,15 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.shortcuts import get_object_or_404
 
 from .models import *
 from .forms import *
-from .enums import PromoType, PageType
+from .enums import PromoType, PageType, BannerType
+
 
 def at(request):
     return render(request, "pages/dashboard.html")
@@ -438,7 +440,7 @@ def page_edit(request, pk):
 
 @transaction.atomic
 def main_page_edit(request):
-    home = HomePage.objects.select_related("seo").first()
+    home = HomePage.objects.first()
     seo = home.seo
 
     if request.method == "POST":
@@ -532,9 +534,10 @@ def page_delete(request, pk):
     page.delete()
     return redirect('page_list')
 
-
 @transaction.atomic
-def hall_add(request):
+def hall_add(request, cinema_pk):
+    cinema = get_object_or_404(Cinema, pk=cinema_pk)
+
     HALL_PREFIX = 'hall'
     SEO_PREFIX = 'seo'
     GALLERY_PREFIX = 'gallery'
@@ -542,14 +545,19 @@ def hall_add(request):
     if request.method == 'POST':
         hall_form = HallPage(request.POST, request.FILES, prefix=HALL_PREFIX)
         seo_form = SEOForm(request.POST, request.FILES, prefix=SEO_PREFIX)
-        formset = HallPageFormSet(request.POST, request.FILES, queryset=Gallery.objects.none(), prefix=GALLERY_PREFIX)
+        formset = HallPageFormSet(
+            request.POST,
+            request.FILES,
+            queryset=Gallery.objects.none(),
+            prefix=GALLERY_PREFIX
+        )
 
         if hall_form.is_valid() and seo_form.is_valid() and formset.is_valid():
             seo_obj = seo_form.save()
             hall_obj = hall_form.save(commit=False)
             hall_obj.seo = seo_obj
+            hall_obj.cinema = cinema
             hall_obj.save()
-            hall_form.save_m2m()
 
             gallery_instances = formset.save(commit=False)
             for gi in gallery_instances:
@@ -557,14 +565,12 @@ def hall_add(request):
                 hall_obj.gallery.add(gi)
 
             for obj in formset.deleted_objects:
-                hall_obj.gallery.remove(obj)
+                if obj in hall_obj.gallery.all():
+                    hall_obj.gallery.remove(obj)
                 obj.delete()
 
             messages.success(request, 'Зал успешно создан.')
-            gallery_qs = hall_obj.gallery.all()
-            formset = HallPageFormSet(queryset=gallery_qs, prefix=GALLERY_PREFIX)
-
-            return redirect('hall_edit', pk=hall_obj.pk)
+            return redirect('cinema_edit', pk=cinema.pk)
         else:
             messages.error(request, 'Пожалуйста, исправьте ошибки в форме.')
     else:
@@ -576,9 +582,10 @@ def hall_add(request):
         'hall_form': hall_form,
         'seo_form': seo_form,
         'gallery_formset': formset,
+        'cinema': cinema,
     }
-    return render(request, 'cms/hall_form.html', context)
 
+    return render(request, 'cms/hall_form.html', context)
 
 @transaction.atomic
 def hall_edit(request, pk):
@@ -591,50 +598,61 @@ def hall_edit(request, pk):
 
     if request.method == 'POST':
         hall_form = HallPage(request.POST, request.FILES, instance=hall_obj, prefix=HALL_PREFIX)
-        seo_form = SEOForm(request.POST, request.FILES, instance=hall_obj.seo, prefix=SEO_PREFIX)
-        formset = HallPageFormSet(request.POST, request.FILES, queryset=gallery_qs, prefix=GALLERY_PREFIX)
+        seo_instance = getattr(hall_obj, 'seo', None)
+        seo_form = SEOForm(request.POST, request.FILES, instance=seo_instance, prefix=SEO_PREFIX)
+        gallery_formset = CinemaPageFormSet(request.POST, request.FILES, queryset=gallery_qs, prefix=GALLERY_PREFIX)
 
-        if hall_form.is_valid() and seo_form.is_valid() and formset.is_valid():
+        if hall_form.is_valid() and seo_form.is_valid() and gallery_formset.is_valid():
             seo_obj = seo_form.save()
-            hall_obj = hall_form.save(commit=False)
-            hall_obj.seo = seo_obj
-            hall_obj.save()
-
-            gallery_instances = formset.save(commit=False)
+            hall_saved = hall_form.save(commit=False)
+            hall_saved.seo = seo_obj
+            hall_saved.save()
+            gallery_instances = gallery_formset.save(commit=False)
             for gi in gallery_instances:
                 gi.save()
-                hall_obj.gallery.add(gi)
-
-            for obj in formset.deleted_objects:
-                hall_obj.gallery.remove(obj)
-                obj.delete()
+                hall_saved.gallery.add(gi)
+            for obj in getattr(gallery_formset, 'deleted_objects', []):
+                try:
+                    if obj in hall_saved.gallery.all():
+                        hall_saved.gallery.remove(obj)
+                except Exception:
+                    pass
+                try:
+                    obj.delete()
+                except Exception:
+                    pass
 
             messages.success(request, 'Зал успешно обновлён.')
-            return redirect('cinema_add')
+            if hall_saved.cinema_id:
+                return redirect('cinema_edit', pk=hall_saved.cinema_id)
+            return redirect('cinema_list')
         else:
             messages.error(request, 'Пожалуйста, исправьте ошибки в форме.')
     else:
         hall_form = HallPage(instance=hall_obj, prefix=HALL_PREFIX)
-        seo_form = SEOForm(instance=hall_obj.seo, prefix=SEO_PREFIX)
-        formset = HallPageFormSet(queryset=gallery_qs, prefix=GALLERY_PREFIX)
+        seo_form = SEOForm(instance=getattr(hall_obj, 'seo', None), prefix=SEO_PREFIX)
+        gallery_formset = GalleryFormSet(queryset=gallery_qs, prefix=GALLERY_PREFIX)
 
     context = {
         'hall': hall_obj,
         'hall_form': hall_form,
         'seo_form': seo_form,
-        'gallery_formset': formset,
+        'gallery_formset': gallery_formset,
     }
     return render(request, 'cms/hall_form.html', context)
 
 def hall_delete(request, pk):
     hall = get_object_or_404(Hall, pk=pk)
+    cinema_pk = getattr(hall.cinema, 'pk', None)
     hall.delete()
     messages.success(request, 'Зал удалён.')
-    return redirect('cinema_add')
+    if cinema_pk:
+        return redirect('cinema_edit', pk=cinema_pk)
+    return redirect('cinema_list')
 
 
 def cinema_list(request):
-    cinemas = Cinema.objects.all()
+    cinemas = Cinema.objects.prefetch_related('halls').all()
     return render(request, 'cms/cinema_list.html', {'cinemas': cinemas})
 
 @transaction.atomic
@@ -642,23 +660,32 @@ def cinema_add(request):
     CINEMA_PREFIX = 'cinema'
     SEO_PREFIX = 'seo'
     GALLERY_PREFIX = 'gallery'
-    gallery_qs = Gallery.objects.none()
 
     if request.method == 'POST':
         cinema_form = CinemaPage(request.POST, request.FILES, prefix=CINEMA_PREFIX)
         seo_form = SEOForm(request.POST, request.FILES, prefix=SEO_PREFIX)
-        gallery_formset = CinemaPageFormSet(request.POST, request.FILES, queryset=gallery_qs, prefix=GALLERY_PREFIX)
+        gallery_formset = CinemaPageFormSet(request.POST, request.FILES, queryset=Gallery.objects.none(), prefix=GALLERY_PREFIX)
+
         if cinema_form.is_valid() and seo_form.is_valid() and gallery_formset.is_valid():
             seo_obj = seo_form.save()
             cinema_obj = cinema_form.save(commit=False)
             cinema_obj.seo = seo_obj
             cinema_obj.save()
+
             gallery_instances = gallery_formset.save(commit=False)
-            for gi in gallery_instances:
-                gi.hall = cinema_obj
-                gi.save()
-            for obj in gallery_formset.deleted_objects:
-                obj.delete()
+            for gallery_item in gallery_instances:
+                gallery_item.save()
+                cinema_obj.gallery.add(gallery_item)
+
+            for obj in getattr(gallery_formset, 'deleted_objects', []):
+                try:
+                    cinema_obj.gallery.remove(obj)
+                except Exception:
+                    pass
+                try:
+                    obj.delete()
+                except Exception:
+                    pass
 
             messages.success(request, 'Кинотеатр успешно создан.')
             return redirect('cinema_list')
@@ -667,16 +694,94 @@ def cinema_add(request):
     else:
         cinema_form = CinemaPage(prefix=CINEMA_PREFIX)
         seo_form = SEOForm(prefix=SEO_PREFIX)
-        gallery_formset = CinemaPageFormSet(queryset=gallery_qs, prefix=GALLERY_PREFIX)
-    halls = Hall.objects.all().order_by('name')
+        gallery_formset = CinemaPageFormSet(queryset=Gallery.objects.none(), prefix=GALLERY_PREFIX)
 
     context = {
         'cinema_form': cinema_form,
         'seo_form': seo_form,
         'gallery_formset': gallery_formset,
-        'halls': halls,
     }
     return render(request, 'cms/cinema_form.html', context)
+
+
+@transaction.atomic
+def cinema_edit(request, pk):
+    cinema = get_object_or_404(Cinema, pk=pk)
+
+    CINEMA_PREFIX = 'cinema'
+    SEO_PREFIX = 'seo'
+    HALL_PREFIX = 'hall'
+    GALLERY_PREFIX = 'gallery'
+
+    gallery_qs = cinema.gallery.all()
+
+    if request.method == 'POST':
+        cinema_form = CinemaPage(request.POST, request.FILES,instance=cinema,prefix=CINEMA_PREFIX)
+        seo_form = SEOForm(request.POST,request.FILES,instance=getattr(cinema, 'seo', None),prefix=SEO_PREFIX)
+        hall_formset = HallInlineFormSet(request.POST,request.FILES,instance=cinema,prefix=HALL_PREFIX)
+        gallery_formset = CinemaPageFormSet(request.POST,request.FILES,queryset=gallery_qs,prefix=GALLERY_PREFIX)
+
+        if cinema_form.is_valid() and seo_form.is_valid() and hall_formset.is_valid() and gallery_formset.is_valid():
+            seo_obj = seo_form.save()
+            cinema_obj = cinema_form.save(commit=False)
+            cinema_obj.seo = seo_obj
+            cinema_obj.save()
+            halls = hall_formset.save(commit=False)
+
+            for hall in halls:
+                hall.cinema = cinema_obj
+                hall.save()
+            for hall in hall_formset.deleted_objects:
+                if getattr(hall, 'is_default', False):
+                    continue
+                hall.delete()
+            gallery_instances = gallery_formset.save(commit=False)
+            for gi in gallery_instances:
+                gi.save()
+                cinema_obj.gallery.add(gi)
+
+            for obj in getattr(gallery_formset, 'deleted_objects', []):
+                try:
+                    cinema_obj.gallery.remove(obj)
+                except Exception:
+                    pass
+                try:
+                    obj.delete()
+                except Exception:
+                    pass
+
+            messages.success(request, 'Кинотеатр и залы успешно сохранены.')
+            return redirect('cinema_list')
+        else:
+            messages.error(request, 'Пожалуйста, исправьте ошибки в форме.')
+
+    else:
+        cinema_form = CinemaPage(instance=cinema, prefix=CINEMA_PREFIX)
+        seo_form = SEOForm(instance=getattr(cinema, 'seo', None), prefix=SEO_PREFIX)
+        hall_formset = HallInlineFormSet(instance=cinema, prefix=HALL_PREFIX)
+        gallery_formset = CinemaPageFormSet(queryset=gallery_qs, prefix=GALLERY_PREFIX)
+
+    return render(request, 'cms/cinema_form.html', {
+        'cinema_form': cinema_form,
+        'seo_form': seo_form,
+        'hall_formset': hall_formset,
+        'gallery_formset': gallery_formset,
+        'cinema': cinema,
+    })
+
+@transaction.atomic
+def cinema_delete(request, pk):
+    cinema = get_object_or_404(Cinema, pk=pk)
+    try:
+        name = cinema.name
+        cinema.delete()
+        messages.success(request, f'Кинотеатр "{name}" успешно удалён.')
+    except ProtectedError:
+        messages.error(request, "Нельзя удалить кинотеатр — есть связанные защищённые объекты.")
+    except Exception as e:
+        messages.error(request, "Произошла ошибка при удалении.")
+    return redirect('cinema_list')
+
 
 def movie_list(request):
     movies = Movie.objects.all()
@@ -738,7 +843,7 @@ def movie_add(request):
                         pass
 
             messages.success(request, 'Фильм успешно создан.')
-            return redirect('movie_form')
+            return redirect('movie_list')
         else:
             messages.error(request, 'Пожалуйста, исправьте ошибки в форме.')
     else:
@@ -756,6 +861,151 @@ def movie_add(request):
     }
     return render(request, 'cms/movie_form.html', context)
 
+@transaction.atomic
+def movie_edit(request, pk):
+    MOVIE_PREFIX = 'movie'
+    GALLERY_PREFIX = 'gallery'
+    SEO_PREFIX = 'seo'
 
-def banner_manage(request, banner_id=None):
-    pass
+    movie_obj = get_object_or_404(Movie, pk=pk)
+    gallery_qs = movie_obj.gallery.all()
+
+    if request.method == 'POST':
+        movie_form = MoviePage(request.POST, request.FILES, instance=movie_obj, prefix=MOVIE_PREFIX)
+        seo_form = SEOForm(request.POST, request.FILES, instance=movie_obj.seo, prefix=SEO_PREFIX)
+        formset = MoviePageFormSet(request.POST, request.FILES, queryset=gallery_qs, prefix=GALLERY_PREFIX)
+
+        if movie_form.is_valid() and seo_form.is_valid() and formset.is_valid():
+            seo_obj = seo_form.save(commit=False)
+            movie_obj = movie_form.save(commit=False)
+            movie_obj.seo = seo_obj
+            movie_obj.save()
+
+            gallery_instances = formset.save(commit=False)
+            for gi in gallery_instances:
+                gi.save()
+                movie_obj.gallery.add(gi)
+
+            for obj in formset.deleted_objects:
+                movie_obj.gallery.remove(obj)
+                obj.delete()
+
+            return redirect('movie_list')
+        else:
+            messages.error(request, "Пожалуйста, исправьте ошибки в форме")
+    else:
+        movie_form = MoviePage(instance=movie_obj, prefix=MOVIE_PREFIX)
+        seo_form = SEOForm(instance=movie_obj.seo, prefix=SEO_PREFIX)
+        formset = MoviePageFormSet(queryset=gallery_qs, prefix=GALLERY_PREFIX)
+
+    context = {
+        'movie': movie_obj,
+        'movie_form': movie_form,
+        'seo_form': seo_form,
+        'gallery_formset': formset,
+    }
+    return render(request, 'cms/movie_form.html', context)
+
+
+@transaction.atomic
+def banners_page(request):
+    top_qs = TopBanner.objects.all()
+    stock_qs = StockBanner.objects.all()
+
+    top_rotation_speed = top_qs.first().rotation_speed if top_qs.exists() else 5
+    top_is_active = top_qs.first().is_active if top_qs.exists() else False
+
+    stock_rotation_speed = stock_qs.first().rotation_speed if stock_qs.exists() else 5
+    stock_is_active = stock_qs.first().is_active if stock_qs.exists() else False
+
+    image_banner, _ = BackgroundBanner.objects.get_or_create(mode='I')
+    color_banner, _ = BackgroundBanner.objects.get_or_create(mode='C')
+
+    if request.method == "POST" and 'save_top' in request.POST:
+        top_formset = TopBannerFormSet(request.POST, request.FILES, queryset=top_qs)
+        stock_formset = StockBannerFormSet(queryset=stock_qs)
+        background_form = BackgroundBannerForm(instance=image_banner)
+
+        if top_formset.is_valid():
+            banners = top_formset.save(commit=False)
+
+            top_rotation_speed = int(request.POST.get("top_rotation_speed", 5))
+            top_is_active = request.POST.get("top_is_active") == 'on'
+
+            top_qs.update(rotation_speed=top_rotation_speed,is_active=top_is_active)
+
+            for banner in banners:
+                banner.rotation_speed = top_rotation_speed
+                banner.is_active = top_is_active
+                banner.save()
+
+            for obj in top_formset.deleted_objects:
+                obj.delete()
+
+            return redirect('banners_page')
+
+    elif request.method == "POST" and 'save_stock' in request.POST:
+        stock_formset = StockBannerFormSet(request.POST, request.FILES, queryset=stock_qs)
+        top_formset = TopBannerFormSet(queryset=top_qs)
+        background_form = BackgroundBannerForm(instance=image_banner)
+
+        if stock_formset.is_valid():
+            banners = stock_formset.save(commit=False)
+
+            stock_rotation_speed = int(request.POST.get("stock_rotation_speed", 5))
+            stock_is_active = request.POST.get("stock_is_active") == 'on'
+
+            stock_qs.update(rotation_speed=stock_rotation_speed,is_active=stock_is_active)
+
+            for banner in banners:
+                banner.rotation_speed = stock_rotation_speed
+                banner.is_active = stock_is_active
+                banner.save()
+
+            for obj in stock_formset.deleted_objects:
+                obj.delete()
+
+            return redirect('banners_page')
+
+    elif request.method == "POST" and 'save_background' in request.POST:
+        mode = request.POST.get('mode')
+        banner = image_banner if mode == 'I' else color_banner
+        other_banner = color_banner if mode == 'I' else image_banner
+
+        background_form = BackgroundBannerForm(request.POST, request.FILES,instance=banner)
+
+        if background_form.is_valid():
+            bg = background_form.save(commit=False)
+            bg.is_active = True
+
+            if bg.mode == 'I':
+                bg.color_hex = None
+            else:
+                bg.image = None
+
+            bg.save()
+
+            other_banner.is_active = False
+            other_banner.save()
+
+            return redirect('banners_page')
+
+    else:
+        top_formset = TopBannerFormSet(queryset=top_qs)
+        stock_formset = StockBannerFormSet(queryset=stock_qs)
+        background_form = BackgroundBannerForm(instance=image_banner if image_banner.is_active else color_banner)
+
+    context = {
+        'top_formset': top_formset,
+        'stock_formset': stock_formset,
+        'background_form': background_form,
+        'image_banner': image_banner,
+        'color_banner': color_banner,
+        'top_rotation_speed': top_rotation_speed,
+        'top_is_active': top_is_active,
+        'stock_rotation_speed': stock_rotation_speed,
+        'stock_is_active': stock_is_active,
+    }
+
+    return render(request, 'cms/banners_page.html', context)
+

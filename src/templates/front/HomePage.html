@@ -1,0 +1,266 @@
+{% extends "layout.html" %}
+{% load static %}
+
+{% block title %}
+{% endblock %}
+
+{% block content %}
+
+<style>
+.global-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
+}
+
+body {
+    position: relative;
+    z-index: 0;
+}
+.hero-dots {
+    position: absolute;
+    bottom: 18px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    z-index: 5;
+}
+
+.hero-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: .2s;
+    background: #000;
+    opacity: 1;
+}
+
+.hero-dot.active {
+    background: white;
+    transform: scale(1.3);
+}
+
+.topbar {
+    background: #0d6efd;
+    color: #fff;
+    font-size: .9rem;
+}
+
+.topbar a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.poster-card img {
+    object-fit: cover;
+    height: 320px;
+}
+
+/* ===== HERO BANNERS ===== */
+.hero-slider {
+    position: relative;
+    height: 420px;
+    overflow: hidden;
+}
+
+.hero-slide {
+    background: #000000;
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    display: flex;
+    align-items: center;
+    padding-left: 60px;
+    text-decoration: none;
+}
+
+.hero-slide.active {
+    opacity: 1;
+    z-index: 1;
+}
+
+.hero-text {
+    font-size: 36px;
+    color: #fff;
+    max-width: 520px;
+    font-weight: 600;
+    background: rgba(0,0,0,0.45);
+    padding: 20px 30px;
+    border-radius: 12px;
+}
+</style>
+<!-- ============== Background Banner ========== -->
+{% if background %}
+<div class="global-background"
+{% if background.mode == BannerModeType.IMAGE and background.image %}
+    style="background-image: url('{{ background.image.url }}');"
+{% elif background.mode == BannerModeType.COLOR and background.color_hex %}
+    style="background-color: {{ background.color_hex }};"
+{% endif %}
+></div>
+{% endif %}
+
+<!-- ================= TOP BAR ================= -->
+<div class="topbar py-1">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div>Покупайте электронные билеты — без очередей</div>
+        <div class="d-flex gap-3">
+            <span>(048) 777-77-77</span>
+            <span>(097) 777-77-77</span>
+        </div>
+    </div>
+</div>
+
+<!-- ================= NAVBAR ================= -->
+<nav class="navbar navbar-expand-lg bg-body-tertiary sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#">Logo</a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item"><a class="nav-link active" href="#">Афиша</a></li>
+                <li class="nav-item"><a class="nav-link" href="#">Расписание</a></li>
+                <li class="nav-item"><a class="nav-link" href="#">Скоро</a></li>
+                <li class="nav-item"><a class="nav-link" href="#">Кинотеатры</a></li>
+                <li class="nav-item"><a class="nav-link" href="#">Акции</a></li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        О кинотеатре
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#">Новости</a></li>
+                        <li><a class="dropdown-item" href="#">Реклама</a></li>
+                        <li><a class="dropdown-item" href="#">Кафе</a></li>
+                        <li><a class="dropdown-item" href="#">Контакты</a></li>
+                    </ul>
+                </li>
+            </ul>
+
+            <form class="d-flex me-3" role="search">
+                <input class="form-control me-2" type="search" placeholder="Поиск">
+                <button class="btn btn-outline-primary" type="submit">Найти</button>
+            </form>
+
+            {% if request.user.is_superuser %}
+                <p class="mb-0 me-3">Ты суперюзер, тебе можно всё.</p>
+                <a href="{% url 'dashboard' %}" class="me-3">Перейти в админку</a>
+            {% endif %}
+
+            <div class="d-flex align-items-center gap-2">
+                <a href="{% url 'register' %}" class="btn btn-success">
+                    <i class="bi bi-person-plus"></i> Регистрация
+                </a>
+                <a href="{% url 'login' %}" class="btn btn-primary">
+                    <i class="bi bi-box-arrow-in-right"></i> Вход
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ================= HERO SLIDER ================= -->
+<div class="hero-slider">
+    {% for banner in banners %}
+        {% if banner.image %}
+            <a href="{{ banner.url|default:'#' }}"
+               class="hero-slide {% if forloop.first %}active{% endif %}"
+               style="background-image: url('{{ banner.image.url }}')">
+                {% if banner.text %}
+                    <div class="hero-text">{{ banner.text }}</div>
+                {% endif %}
+            </a>
+        {% endif %}
+    {% endfor %}
+</div>
+
+<div class="hero-dots">
+    {% for banner in banners %}
+        {% if banner.image %}
+            <span class="hero-dot {% if forloop.first %}active{% endif %}"
+                  data-index="{{ forloop.counter0 }}"></span>
+        {% endif %}
+    {% endfor %}
+</div>
+
+<!-- ================= MOVIES ================= -->
+<main class="container my-5">
+    <div class="d-flex align-items-baseline justify-content-between">
+        <h3 class="mb-3">Смотрите сегодня</h3>
+        <div class="d-flex gap-2">
+            <img src="{% static 'img/googleplay.png' %}" height="32" alt="">
+            <img src="{% static 'img/appstore.png' %}" height="32" alt="">
+        </div>
+    </div>
+    <div class="row">
+        {% for movie in movies %}
+            <div class="col-12 col-md-4 mb-3">
+                <div class="card">
+                    {% if movie.main_photo %}
+                        <img src="{{ movie.main_photo.url }}" class="card-img-top" alt="{{ movie.title }}">
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ movie.title }}</h5>
+                        <p class="card-text">{{ movie.description|truncatechars:100 }}</p>
+                        {% if movie.url_trailer %}
+                            <a href="{{ movie.url_trailer }}" target="_blank" class="btn btn-primary btn-sm">Смотреть трейлер</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p>Сегодня фильмов нет</p>
+        {% endfor %}
+    </div>
+</div>
+</main>
+
+<script>
+const slides = document.querySelectorAll('.hero-slide');
+const dots = document.querySelectorAll('.hero-dot');
+
+let index = 0;
+const interval = {{ rotation_speed|default:5 }} * 1000;
+
+function showSlide(i) {
+    slides[index].classList.remove('active');
+    dots[index].classList.remove('active');
+
+    index = i;
+
+    slides[index].classList.add('active');
+    dots[index].classList.add('active');
+}
+
+function nextSlide() {
+    showSlide((index + 1) % slides.length);
+}
+
+dots.forEach(dot => {
+    dot.addEventListener('click', () => {
+        showSlide(Number(dot.dataset.index));
+        resetTimer();
+    });
+});
+
+let timer = setInterval(nextSlide, interval);
+
+function resetTimer() {
+    clearInterval(timer);
+    timer = setInterval(nextSlide, interval);
+}
+</script>
+
+{% endblock %}

@@ -1,5 +1,5 @@
 from django.urls import path
-from src.main.views import dashboard, banners
+from src.main.views import dashboard
 from .views import *
 urlpatterns = [
     path("panel/", dashboard, name="dashboard"),
@@ -34,12 +34,15 @@ urlpatterns = [
     # Кинотеатры и залы
     path('cinema_list/', cinema_list, name="cinema_list"),
     path('cinema/add/', cinema_add, name='cinema_add'),
-    path('halls/add/', hall_add, name='hall_form'),
-    path('halls/<int:pk>/delete/', hall_delete, name='hall_delete'),
-    path('halls/<int:pk>/edit/', hall_edit, name='hall_edit'),
+    path('cinema/edit/<int:pk>/', cinema_edit, name='cinema_edit'),
+    path('cinema/delete/<int:pk>/',cinema_delete, name='cinema_delete'),
+    path('cinema/hall/add/', hall_add, name='hall_form'),
+    path('hall/<int:pk>/delete/', hall_delete, name='hall_delete'),
+    path('hall/<int:pk>/edit/', hall_edit, name='hall_edit'),
     # Фильмы
     path('movies/', movie_list, name='movie_list'),
     path('movie/add/', movie_add, name='movie_form'),
+    path('movies/edit/<int:pk>/',movie_edit, name='movie_edit'),
     #Баннеры
-    path('banners/', banner_manage, name='banner_form'),
+    path('banners/add/', banners_page, name='banners_page'),
 ]
